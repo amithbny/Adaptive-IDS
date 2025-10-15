@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel AI | Adaptive Intrusion Detection</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+        :root {
+            --color-bg: #0a0e27;
+            --color-surface: #141b2d;
+            --color-card: #1a2332;
+            --color-elevated: #1f2937;
+            --color-accent-primary: #00f5ff;
+            --color-accent-secondary: #a855f7;
+            --color-accent-tertiary: #ec4899;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-danger: #ef4444;
+            --color-text-primary: #f8fafc;
+            --color-text-secondary: #94a3b8;
+            --color-text-muted: #64748b;
+            --color-border: rgba(148, 163, 184, 0.1);
+            --glow-cyan: 0 0 20px rgba(0, 245, 255, 0.4);
+            --glow-purple: 0 0 20px rgba(168, 85, 247, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #141b2d 50%, #1a1f3a 100%);
+            color: var(--color-text-primary);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(0, 245, 255, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+            animation: drift 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(50px, 50px) rotate(5deg); }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, rgba(26, 35, 50, 0.8) 0%, rgba(20, 27, 45, 0.6) 100%);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid var(--color-border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--color-accent-primary), var(--color-accent-secondary), transparent);
+            animation: shimmer 3s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .header__content h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 50%, var(--color-accent-tertiary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -1px;
+        }
+
+        .header__subtitle {
+            color: var(--color-text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .header__controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Space Grotesk', sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn--primary {
+            background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+            color: white;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .btn--primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.6);
+        }
+
+        .btn--danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn--danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn--secondary {
+            background: rgba(30, 41, 59, 0.8);
+            color: var(--color-text-primary);
+            border: 1px solid var(--color-border);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn--secondary:hover:not(:disabled) {
+            background: rgba(51, 65, 85, 0.8);
+            border-color: var(--color-accent-primary);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Dashboard Grid */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+
+        /* Card Styles */
+        .card {
+            background: linear-gradient(135deg, rgba(26, 35, 50, 0.6) 0%, rgba(20, 27, 45, 0.4) 100%);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--color-border);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at top right, rgba(0, 245, 255, 0.05), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(0, 245, 255, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), var(--glow-cyan);
+        }
+
+        .card__title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card__title i {
+            color: var(--color-accent-primary);
+            font-size: 1.2rem;
+        }
+
+        /* KPI Cards */
+        .card--kpi {
+            grid-column: span 4;
+            text-align: center;
+            position: relative;
+        }
+
+        .kpi__value {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 1rem 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .kpi__label {
+            color: var(--color-text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 500;
+        }
+
+        .card--span-6 { grid-column: span 6; }
+        .card--span-8 { grid-column: span 8; }
+        .card--span-12 { grid-column: span 12; }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 280px;
+            margin-top: 1rem;
+        }
+
+        /* IPs List */
+        .ips-container {
+            max-height: 280px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .ips-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .ips-list li {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            border-left: 3px solid var(--color-danger);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .ips-list li:hover {
+            background: rgba(30, 41, 59, 0.8);
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+
+        .ip-address {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--color-text-primary);
+        }
+
+        .ip-address i {
+            color: var(--color-danger);
+        }
+
+        /* Status Grid */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(30, 41, 59, 0.3);
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .status-item:hover {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        .status-label {
+            color: var(--color-text-secondary);
+            font-weight: 500;
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status--normal {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status--alert {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .status--block {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--color-danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .status--warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Table */
+        .table-container {
+            max-height: 500px;
+            overflow-y: auto;
+            border-radius: 12px;
+            border: 1px solid var(--color-border);
+            background: rgba(20, 27, 45, 0.3);
+        }
+
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .log-table__header {
+            position: sticky;
+            top: 0;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .log-table th {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .log-table td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--color-border);
+            font-size: 0.9rem;
+        }
+
+        .log-table__body tr {
+            transition: all 0.2s;
+        }
+
+        .log-table__body tr:hover {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        .log-mismatch {
+            background: rgba(239, 68, 68, 0.1) !important;
+            border-left: 3px solid var(--color-danger);
+        }
+
+        .confidence-high { 
+            color: var(--color-danger); 
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .confidence-medium { 
+            color: var(--color-warning); 
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .confidence-low { 
+            color: var(--color-success); 
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--color-text-muted);
+            font-size: 0.95rem;
+        }
+
+        .empty-state::before {
+            content: '📊';
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 245, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 245, 255, 0.5);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .card--kpi { grid-column: span 6; }
+            .card--span-6, .card--span-8 { grid-column: span 12; }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+            
+            .header__content h1 {
+                font-size: 2rem;
+            }
+            
+            .header__controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .card--kpi { grid-column: span 12; }
+            .dashboard { gap: 1rem; }
+            .container { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header__content">
+                <h1>Sentinel AI</h1>
+                <p class="header__subtitle">Adaptive Intrusion Detection System with Deep Learning</p>
+            </div>
+            <div class="header__controls">
+                <button id="start-btn" class="btn btn--primary">
+                    <i class="fas fa-play"></i> Start IDS
+                </button>
+                <button id="stop-btn" class="btn btn--danger" disabled>
+                    <i class="fas fa-stop"></i> Stop IDS
+                </button>
+                <button id="download-btn" class="btn btn--secondary">
+                    <i class="fas fa-download"></i> Export Report
+                </button>
+            </div>
+        </header>
+
+        <main class="dashboard">
+            <!-- KPI Cards -->
+            <div class="card card--kpi">
+                <h2 class="card__title"><i class="fas fa-shield-alt"></i> Total Events</h2>
+                <div class="kpi__value" id="total-events">0</div>
+                <div class="kpi__label">Processed Packets</div>
+            </div>
+
+            <div class="card card--kpi">
+                <h2 class="card__title"><i class="fas fa-bug"></i> Threats Detected</h2>
+                <div class="kpi__value" id="attacks-detected">0</div>
+                <div class="kpi__label">Malicious Activities</div>
+            </div>
+
+            <div class="card card--kpi">
+                <h2 class="card__title"><i class="fas fa-network-wired"></i> Active Blocks</h2>
+                <div class="kpi__value" id="active-blocks">0</div>
+                <div class="kpi__label">Blocked IPs</div>
+            </div>
+
+            <!-- Traffic Distribution Chart -->
+            <div class="card card--span-6">
+                <h2 class="card__title"><i class="fas fa-chart-pie"></i> Traffic Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="event-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="card card--span-6">
+                <h2 class="card__title"><i class="fas fa-heart-pulse"></i> System Status</h2>
+                <div id="system-status" class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">IDS Engine</span>
+                        <span class="status-badge status--normal" id="engine-status">Ready</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Detection Model</span>
+                        <span class="status-badge status--normal" id="model-status">Loaded</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">NS-3 Connection</span>
+                        <span class="status-badge status--normal" id="ns3-status">Connected</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Blocked IPs -->
+            <div class="card card--span-6">
+                <h2 class="card__title"><i class="fas fa-ban"></i> Blocked IPs</h2>
+                <div class="ips-container">
+                    <ul id="attacker-ips" class="ips-list">
+                        <li class="empty-state">No threats blocked yet</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Live Event Log -->
+            <div class="card card--span-12">
+                <h2 class="card__title"><i class="fas fa-list-alt"></i> Live Event Log</h2>
+                <div class="table-container">
+                    <table class="log-table">
+                        <thead class="log-table__header">
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Source IP</th>
+                                <th>Confidence</th>
+                                <th>Action</th>
+                                <th>True Label</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-table-body" class="log-table__body">
+                            <tr>
+                                <td colspan="6" class="empty-state">Waiting for network events...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="static/script.js"></script>
+        
+        
